@@ -45,6 +45,12 @@ verify_sha256() {
   fi
 }
 
+case "$INSTALL_DIR" in
+  *:*|*$'\n'*|*$'\r'*) echo "error: invalid PATH directory" >&2; exit 1 ;;
+  /*) ;;
+  *) INSTALL_DIR="$PWD/$INSTALL_DIR" ;;
+esac
+
 OS="$(detect_os)"
 ARCH="$(detect_arch)"
 
@@ -87,8 +93,59 @@ if [ "$BIN_NAME" != "aif" ] && [ ! -L "$INSTALL_DIR/aif" ]; then
 fi
 
 echo "Installed ${BIN_NAME} ${VERSION} to ${INSTALL_DIR}/${BIN_NAME}"
-echo "Use aif to run AI Framework."
-case ":${PATH}:" in
-  *":${INSTALL_DIR}:"*) ;;
-  *) echo "Add to your shell profile: export PATH=\"${INSTALL_DIR}:\$PATH\"" ;;
-esac
+
+# The installer runs under bash even when the user's terminal is zsh.
+# Quote the path as shell data, including spaces, quotes and dollar signs.
+quoted_dir="'$(printf '%s' "$INSTALL_DIR" | sed "s/'/'\\\\''/g")'"
+path_export="export PATH=$quoted_dir:\"\$PATH\""
+
+add_profile() {
+  local profile="$1"
+  if [ -L "$profile" ] && [ ! -f "$profile" ]; then
+    return 1
+  fi
+  if [ -e "$profile" ]; then
+    [ -f "$profile" ] && [ -r "$profile" ] || return 1
+    if grep -Fqx "  *) $path_export ;;" "$profile"; then
+      return 0
+    fi
+  fi
+  # Guard at shell startup too, since a login profile may source .bashrc.
+  printf '\n# AI Framework (aif)\ncase ":${PATH}:" in\n  *:%s:*) ;;\n  *) %s ;;\nesac\n' \
+    "$quoted_dir" "$path_export" >> "$profile" || return 1
+  printf 'PATH configurado em %s\n' "$profile"
+}
+
+configure_path() {
+  local shell_name="${SHELL:-}" login_file candidate
+  if [ "${AIF_NO_MODIFY_PATH:-0}" = 1 ] || [ -n "${CI:-}" ]; then
+    return 1
+  fi
+  case "${shell_name##*/}" in
+    zsh)
+      local zd="${ZDOTDIR:-$HOME}"
+      [[ "$zd" = /* ]] && [ -d "$zd" ] || return 1
+      add_profile "$zd/.zshrc" || return 1
+      ;;
+    bash)
+      add_profile "$HOME/.bashrc" || return 1
+      login_file="$HOME/.profile"
+      for candidate in .bash_profile .bash_login .profile; do
+        if [ -f "$HOME/$candidate" ] && [ -r "$HOME/$candidate" ]; then
+          login_file="$HOME/$candidate"
+          break
+        fi
+      done
+      add_profile "$login_file" || return 1
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+if configure_path; then
+  echo "Abra um novo terminal e confira com aif version."
+  printf 'Para usar nesta sessão, execute: %s\n' "$path_export"
+else
+  printf 'Configuração automática do PATH desativada ou indisponível. Adicione %s ao PATH do usuário.\n' "$INSTALL_DIR"
+  printf 'Em Bash ou Zsh: %s\n' "$path_export"
+fi
