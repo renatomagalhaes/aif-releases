@@ -10,13 +10,16 @@ O instalador baixa a release estável mais recente, valida o checksum `SHA-256` 
 curl -fsSL https://raw.githubusercontent.com/renatomagalhaes/aif-releases/main/install.sh | bash
 ```
 
-Adicione `~/.ai-framework/bin` ao `PATH` e confirme a instalação:
+O instalador usa `$SHELL` para configurar o PATH do usuário em qualquer pasta, sem `sudo`. No Zsh, atualiza `.zshrc` em `ZDOTDIR` ou na sua pasta pessoal. No Bash, atualiza `.bashrc` e o primeiro perfil de login disponível entre `.bash_profile`, `.bash_login` e `.profile`. Se nenhum existir, cria `.profile`.
+
+**Abra um novo terminal** ou execute o `export` mostrado ao final para ativar a CLI na sessão atual. Se o VS Code já estava aberto e os agentes não encontrarem a CLI, reinicie o editor a partir do terminal configurado. Confira a instalação em qualquer diretório.
 
 ```bash
-export PATH="$HOME/.ai-framework/bin:$PATH"
 aif version
 aif --help
 ```
+
+Para manter os perfis intactos, substitua `| bash` por `| AIF_NO_MODIFY_PATH=1 bash`. Em CI ou com shell desconhecido, o instalador também deixa a configuração a seu cargo.
 
 ### Variáveis opcionais do instalador
 
@@ -25,6 +28,18 @@ Você pode fixar uma versão específica ou escolher outro diretório de destino
 ```bash
 curl -fsSL https://raw.githubusercontent.com/renatomagalhaes/aif-releases/main/install.sh | VERSION=v1.4.0 INSTALL_DIR="$HOME/.local/bin" bash
 ```
+
+## Windows x64 (PowerShell 5.1 ou superior)
+
+Em uma pasta de sua escolha, baixe e revise o instalador antes de executá-lo. Se a política de execução bloquear o script, siga a orientação da sua equipe ou use o pacote ZIP da release.
+
+```powershell
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/renatomagalhaes/aif-releases/main/install.ps1' -OutFile .\install.ps1
+.\install.ps1
+aif version
+```
+
+O instalador baixa a última versão estável, verifica o SHA-256 do ZIP e instala `ai-framework.exe` e o atalho `aif.cmd` em `%LOCALAPPDATA%\AI Framework\bin`. O PATH do usuário e o da sessão atual são atualizados sem privilégios de administrador. Reabra os demais terminais e o VS Code. Use `-Version v1.4.0` para fixar uma release, `-InstallDir` para escolher a pasta ou `-NoModifyPath` para gerenciar o PATH manualmente. Em CI o PATH permanece inalterado.
 
 ## Download manual e verificação SHA-256
 
