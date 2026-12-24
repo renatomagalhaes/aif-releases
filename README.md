@@ -67,11 +67,16 @@ No Windows (PowerShell), compare o hash gerado por `Get-FileHash .\ai-framework_
 
 ## Primeiros passos
 
-Dentro de um repositório Git:
+Execute o assistente guiado na pasta atual ou informe o caminho do projeto:
 
 ```bash
-# Inicializar o framework em um projeto
-aif init --preset backend --mcp jira
+# Assistente guiado (cria pasta e inicializa Git após confirmação)
+aif init
+aif init ../meu-projeto
+
+# Execução direta para scripts e CI
+aif init --no-interactive --preset backend --mcp jira
+aif init ../meu-projeto --no-interactive --git-init
 
 # Preparar um checkout existente após git clone
 aif bootstrap
